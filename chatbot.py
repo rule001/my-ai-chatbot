@@ -8,9 +8,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # 统一读取配置：云端优先用 Streamlit secrets（secrets.toml），本地回退到 .env
+# 注意：本地没有 secrets.toml 时，访问 st.secrets 会抛出 StreamlitSecretNotFoundError，需捕获后走 .env
 def get_config(key, default=None):
-    if key in st.secrets:
-        return st.secrets[key]
+    try:
+        if key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        pass
     return os.getenv(key, default)
 
 # 初始化OpenAI客户端
@@ -81,7 +85,7 @@ if prompt := st.chat_input("输入你的问题，按 Enter 发送..."):
             messages=st.session_state.messages,  # 发送完整历史，实现多轮对话
             temperature=temperature,
             max_tokens=max_tokens,
-            stream=True   # 关键！一个token一个token地流式返回
+            stream=True   # 关键！一个token一个token地流式返回  流式输出，打字机效果
         )
         # st.write_stream 自动处理流式，显示打字机效果，返回完整文本
         response_text = st.write_stream(
